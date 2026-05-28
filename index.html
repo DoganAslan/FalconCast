@@ -1,0 +1,400 @@
+<!-- 
+  Student Project: FalconCast Weather Forecast Web Dashboard
+  Author: Dogan Aslan
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FalconCast Weather Dashboard</title>
+    <!-- Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-cloud-bolt brand-icon"></i>
+                <span class="brand-name">FalconCast</span>
+            </div>
+            
+            <div class="sidebar-section">
+                <h3 data-i18n="units">Units</h3>
+                <div class="unit-toggle">
+                    <button id="unit-c" class="active">°C</button>
+                    <button id="unit-f">°F</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section favorites-section">
+                <h3 data-i18n="favorites">Favorites</h3>
+                <ul id="favorites-list" class="history-list">
+                    <!-- Favorite items will be inserted here dynamically -->
+                </ul>
+            </div>
+
+            <div class="sidebar-section history-section">
+                <h3 data-i18n="searchHistory">Search History</h3>
+                <ul id="history-list" class="history-list">
+                    <!-- History items will be inserted here dynamically -->
+                </ul>
+                <button id="clear-history" class="clear-history-btn">
+                    <i class="fa-solid fa-trash-can"></i> <span data-i18n="clearHistory">Clear History</span>
+                </button>
+            </div>
+            
+            <div class="sidebar-footer">
+                <p data-i18n="developedBy">Developed by Dogan Aslan</p>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Content -->
+        <main class="main-content">
+            <!-- Top Search Header -->
+            <header class="dashboard-header">
+                <div class="search-container">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" data-i18n="searchPlaceholder" placeholder="Search city name (e.g. Istanbul, London, Tokyo)..." autocomplete="off">
+                    <button id="locate-btn" class="locate-btn" title="Use My Location"><i class="fa-solid fa-location-crosshairs"></i></button>
+                    <div class="suggestions-box" id="suggestions-box"></div>
+                </div>
+                <div class="theme-info">
+                    <button id="settings-btn" class="theme-btn" title="Settings" style="font-weight:700; font-family:var(--font-header); font-size:14px;">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                    <button id="lang-toggle" class="theme-btn" title="Toggle Language" style="font-weight:700; font-family:var(--font-header); font-size:13px;">
+                        EN
+                    </button>
+                    <button id="theme-toggle" class="theme-btn" title="Toggle Light/Dark Theme">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    <span id="current-time"></span>
+                </div>
+            </header>
+
+            <!-- Offline Banner -->
+            <div id="offline-banner" class="rain-alert hidden" style="background: rgba(255, 152, 0, 0.1); color: #ff9800; border-color: rgba(255, 152, 0, 0.2);">
+                <i class="fa-solid fa-wifi" style="position:relative;"><span style="position:absolute; width:100%; height:2px; background:currentcolor; top:50%; left:0; transform:rotate(-45deg);"></span></i>
+                <span id="offline-text" data-i18n="offlineBanner">Showing last updated weather data. You are offline.</span>
+            </div>
+
+            <!-- Rain Prediction Banner -->
+            <div id="rain-alert" class="rain-alert hidden">
+                <i class="fa-solid fa-cloud-showers-heavy"></i>
+                <span id="rain-alert-text">Rain starting soon.</span>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                
+                <div class="left-column">
+                    <!-- Main current weather card (Glassmorphism card) -->
+                    <section class="current-weather-card card" id="current-weather-card">
+                        <div class="card-loader" id="current-loader">
+                            <div class="spinner"></div>
+                        </div>
+                        <div class="weather-main-info">
+                            <div class="weather-desc-group">
+                                <div class="city-header-group">
+                                    <h1 id="city-name" data-i18n="selectCity">Select a City</h1>
+                                    <button id="favorite-btn" class="favorite-btn hidden" title="Add to Favorites">
+                                        <i class="fa-regular fa-heart"></i>
+                                    </button>
+                                </div>
+                                <p id="city-details" data-i18n="discoverDetails">Discover real-time weather details</p>
+                                <div class="temp-display">
+                                    <span id="current-temp">--</span><span class="temp-unit">°C</span>
+                                </div>
+                                <div class="weather-status-badge">
+                                    <span id="weather-emoji">🌍</span>
+                                    <span id="weather-desc" data-i18n="readyToSearch">Ready to search</span>
+                                </div>
+                                <div class="daily-summary-card" id="daily-summary"></div>
+                            </div>
+                            <div class="weather-icon-large" id="large-weather-icon">
+                                <i class="fa-solid fa-cloud-sun"></i>
+                            </div>
+                        </div>
+
+                        <div class="weather-details-grid">
+                            <div class="detail-item">
+                                <i class="fa-solid fa-temperature-half detail-icon feels-like-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="feelsLike">Feels Like</span>
+                                    <span class="detail-value" id="val-feels-like">-- °C</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-wind detail-icon wind-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="wind">Wind</span>
+                                    <span class="detail-value" id="val-wind">-- km/h</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-droplet detail-icon humidity-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="humidity">Humidity</span>
+                                    <span class="detail-value" id="val-humidity">-- %</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-gauge-high detail-icon pressure-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="pressure">Pressure</span>
+                                    <span class="detail-value" id="val-pressure">-- hPa</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-sun detail-icon feels-like-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="uvIndex">UV Index</span>
+                                    <span class="detail-value" id="val-uv">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-arrow-up-from-horizon detail-icon direction-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="sunrise">Sunrise</span>
+                                    <span class="detail-value" id="val-sunrise">--:--</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fa-solid fa-arrow-down-to-horizon detail-icon direction-color"></i>
+                                <div class="detail-text">
+                                    <span class="detail-label" data-i18n="sunset">Sunset</span>
+                                    <span class="detail-value" id="val-sunset">--:--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Hourly Forecast Card -->
+                    <section class="hourly-section card">
+                        <div class="card-header">
+                            <h2><i class="fa-regular fa-clock"></i> <span data-i18n="forecast24h">24-Hour Forecast</span></h2>
+                        </div>
+                        <div class="hourly-slider" id="hourly-slider">
+                            <div class="forecast-placeholder" data-i18n="searchLocationPrompt">Search for a location to view the hourly forecast.</div>
+                        </div>
+                    </section>
+
+                    <!-- Weekly Forecast Card (Moved to left column) -->
+                    <section class="forecast-section card">
+                        <div class="card-header">
+                            <h2>📅 <span data-i18n="forecast10d">10-Day Forecast</span></h2>
+                        </div>
+                        <div class="forecast-list" id="forecast-grid">
+                            <div class="forecast-placeholder" data-i18n="searchLocationPrompt">Search for a location to view the 10-day forecast.</div>
+                        </div>
+                    </section>
+                </div> <!-- End left-column -->
+
+                <!-- Right column container for chart and AQI -->
+                <div class="right-column">
+                    <!-- Temperature chart card -->
+                    <section class="chart-card card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-chart-line"></i> <span data-i18n="temperatureTrend">Temperature Trend</span></h2>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="temp-trend-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <!-- Air Quality Card -->
+                    <section class="aqi-card card" id="aqi-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-leaf"></i> <span data-i18n="airQuality">Air Quality</span></h2>
+                        </div>
+                        <div class="aqi-content" id="aqi-content">
+                            <div class="aqi-main">
+                                <span class="aqi-value" id="val-aqi">--</span>
+                                <span class="aqi-label" id="val-aqi-label">--</span>
+                            </div>
+                            <div class="aqi-details">
+                                <div class="aqi-pm">
+                                    <span data-i18n="pm25">PM2.5</span>: <span id="val-pm25">--</span> µg/m³
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <!-- Outfit Checklist Card -->
+                    <section class="outfit-card card" id="outfit-card" style="display:none;">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-shirt"></i> <span data-i18n="outfit.title">Recommended Today</span></h2>
+                        </div>
+                        <div class="outfit-list" id="outfit-list"></div>
+                    </section>
+
+                    <!-- Weather Score Card -->
+                    <section class="score-card card" id="score-card" style="display:none;">
+                        <div class="score-main">
+                            <div class="score-circle">
+                                <span class="score-value" id="val-score">--</span>
+                                <span class="score-max">/ 100</span>
+                            </div>
+                            <div class="score-text">
+                                <h3 data-i18n="score.title">Weather Score</h3>
+                                <p id="val-score-text">--</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Smart Insights Grid (Moved to right column) -->
+                    <div class="smart-insights-grid" id="smart-insights-grid" style="display:none;">
+                        <!-- Morning Briefing -->
+                        <div class="insight-item card" id="morning-briefing-card" style="display:none;">
+                            <h3><i class="fa-solid fa-mug-hot"></i> <span data-i18n="morningBriefingTitle">Morning Briefing</span></h3>
+                            <p class="sub-text" id="val-morning-briefing" style="margin-top: 8px;">--</p>
+                        </div>
+                        <!-- Rain Prediction -->
+                        <div class="insight-item card" id="rain-prediction-card" style="display:none;">
+                            <h3><i class="fa-solid fa-cloud-rain"></i> <span data-i18n="rainPredictionTitle">Rain Prediction</span></h3>
+                            <p class="highlight" id="val-rain-prediction" style="margin-top: 8px; font-size: 14px; font-weight: 500;">--</p>
+                        </div>
+                        <!-- Activity Suggestions -->
+                        <div class="insight-item card" id="activity-suggestions-card" style="display:none;">
+                            <h3><i class="fa-solid fa-person-running"></i> <span data-i18n="activitySuggestionsTitle">Activity Suggestions</span></h3>
+                            <div class="outfit-list" id="activity-list" style="margin-top: 8px;"></div>
+                        </div>
+                        
+                        <div class="insight-item card">
+                            <h3><i class="fa-regular fa-clock"></i> <span data-i18n="bestTime.title">Best Time Outside</span></h3>
+                            <p class="highlight" id="val-best-time">--:--</p>
+                            <p class="sub-text" id="val-best-time-reason">--</p>
+                        </div>
+                        <div class="insight-item card">
+                            <h3><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="compare.title">Tomorrow vs Today</span></h3>
+                            <p id="val-compare-text" class="sub-text">--</p>
+                        </div>
+                        <div class="insight-item card">
+                            <h3><i class="fa-regular fa-calendar-check"></i> <span data-i18n="weekend.title">Weekend Outlook</span></h3>
+                            <p id="val-weekend-text" class="sub-text" style="margin-bottom:8px;">--</p>
+                            <div class="weekend-days" id="val-weekend-days"></div>
+                        </div>
+                        <div class="insight-item card insight-list-card" id="smart-insights-list">
+                            <!-- Mini insight cards will be appended here -->
+                        </div>
+                    </div>
+                </div> <!-- End right column -->
+
+            </div>
+        </main>
+    </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 data-i18n="settingsTitle">Settings</h2>
+                    <button id="close-settings-btn" class="icon-btn"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Language & Theme -->
+                    <div class="settings-section">
+                        <div class="settings-row">
+                            <label data-i18n="language">Language</label>
+                            <select id="settings-lang">
+                                <option value="en">English</option>
+                                <option value="tr">Türkçe</option>
+                            </select>
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="theme">Theme</label>
+                            <select id="settings-theme">
+                                <option value="dark" data-i18n="darkTheme">Dark</option>
+                                <option value="light" data-i18n="lightTheme">Light</option>
+                            </select>
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="viewMode">View Mode</label>
+                            <select id="settings-view-mode">
+                                <option value="detailed">Detailed</option>
+                                <option value="compact">Compact</option>
+                            </select>
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="defaultCity">Default City</label>
+                            <button id="set-default-city-btn" class="theme-btn" style="padding: 4px 8px; font-size: 12px;"><i class="fa-solid fa-location-crosshairs"></i> Use Current</button>
+                        </div>
+                    </div>
+
+                    <!-- Notifications -->
+                    <div class="settings-section">
+                        <h3 data-i18n="notificationsTitle" style="margin-bottom: 10px; font-size: 14px; color: var(--text-color);">Notifications</h3>
+                        <div class="settings-row">
+                            <label data-i18n="notifRain">Rain Alerts</label>
+                            <input type="checkbox" id="pref-notif-rain">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="notifTempDrop">Temperature Drops</label>
+                            <input type="checkbox" id="pref-notif-temp">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="notifUV">High UV Alerts</label>
+                            <input type="checkbox" id="pref-notif-uv">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="notifAQI">Poor Air Quality</label>
+                            <input type="checkbox" id="pref-notif-aqi">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="notifWind">Strong Wind Alerts</label>
+                            <input type="checkbox" id="pref-notif-wind">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="notifMorning">Morning Briefing</label>
+                            <input type="checkbox" id="pref-notif-morning">
+                        </div>
+                    </div>
+
+                    <!-- Personal Profile -->
+                    <div class="settings-section">
+                        <h3 data-i18n="profileTitle" style="margin-bottom: 10px; font-size: 14px; color: var(--text-color);">Personal Weather Profile</h3>
+                        <div class="settings-row">
+                            <label data-i18n="profCold">I get cold easily</label>
+                            <input type="checkbox" id="pref-prof-cold">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="profHot">I hate hot weather</label>
+                            <input type="checkbox" id="pref-prof-hot">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="profRain">I dislike rain</label>
+                            <input type="checkbox" id="pref-prof-rain">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="profAQI">Air quality is important to me</label>
+                            <input type="checkbox" id="pref-prof-aqi">
+                        </div>
+                        <div class="settings-row">
+                            <label data-i18n="profOutdoor">I do outdoor sports</label>
+                            <input type="checkbox" id="pref-prof-outdoor">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button id="save-settings-btn" class="primary-btn" data-i18n="saveBtn" style="width: 100%;">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    
+        <!-- Script files -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script src="localization.js"></script>
+        <script src="smart_assistant.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>

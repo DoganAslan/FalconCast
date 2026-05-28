@@ -1,0 +1,3 @@
+@echo off
+echo Launching SkyCast Weather Dashboard...
+start "" index.html
